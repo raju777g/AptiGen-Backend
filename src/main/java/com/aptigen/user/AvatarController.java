@@ -9,6 +9,12 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Set;
@@ -59,11 +65,44 @@ public class AvatarController {
 
         User user = userService.findByEmail(authUtil.extractEmail(auth));
 
-        StoredFile storedFile = fileStorageService.store(file);
+        StoredFile storedFile = fileStorageService.store(compressImage(file));
         String url = "/api/files/" + storedFile.getId();
         user.setAvatarUrl(url);
         userRepository.save(user);
         return ResponseEntity.ok(Map.of("avatarUrl", url));
+    }
+
+    private MultipartFile compressImage(MultipartFile file) throws IOException {
+        BufferedImage source = ImageIO.read(new ByteArrayInputStream(file.getBytes()));
+        if (source == null) return file;
+
+        int maxDimension = Math.max(source.getWidth(), source.getHeight());
+        double scale = Math.min(1d, 512d / maxDimension);
+        int width = Math.max(1, (int) Math.round(source.getWidth() * scale));
+        int height = Math.max(1, (int) Math.round(source.getHeight() * scale));
+        BufferedImage resized = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = resized.createGraphics();
+        graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        graphics.drawImage(source, 0, 0, width, height, null);
+        graphics.dispose();
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ImageIO.write(resized, "jpg", output);
+        byte[] compressed = output.toByteArray();
+        if (compressed.length >= file.getSize()) return file;
+
+        return new CompressedMultipartFile(file.getOriginalFilename(), "image/jpeg", compressed);
+    }
+
+    private record CompressedMultipartFile(String originalFilename, String contentType, byte[] bytes) implements MultipartFile {
+        @Override public String getName() { return "file"; }
+        @Override public String getOriginalFilename() { return originalFilename; }
+        @Override public String getContentType() { return contentType; }
+        @Override public boolean isEmpty() { return bytes.length == 0; }
+        @Override public long getSize() { return bytes.length; }
+        @Override public byte[] getBytes() { return bytes; }
+        @Override public java.io.InputStream getInputStream() { return new ByteArrayInputStream(bytes); }
+        @Override public void transferTo(java.io.File destination) throws IOException { java.nio.file.Files.write(destination.toPath(), bytes); }
     }
 
     @PostMapping("/password-reset/request")
