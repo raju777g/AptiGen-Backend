@@ -70,7 +70,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         AuthProvider authProvider = providerName.equalsIgnoreCase("google") ? AuthProvider.GOOGLE : AuthProvider.GITHUB;
         String providerId = oAuth2User.getAttribute("sub") != null
                 ? oAuth2User.getAttribute("sub")        // Google's unique id field
-                : String.valueOf(oAuth2User.getAttribute("id")); // GitHub's unique id field
+                : String.valueOf((Object) oAuth2User.getAttribute("id")); // GitHub's unique id field
 
         userRepository.findByEmail(resolvedEmail).ifPresentOrElse(
                 existing -> { /* existing user — nothing to create, just let login proceed */ },
