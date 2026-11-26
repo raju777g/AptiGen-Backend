@@ -39,7 +39,7 @@ public class TestGenerationService {
             throw new IllegalArgumentException("Question count must be between 1 and 30");
         }
 
-        GeneratedMcqBatch batch = extractBatch(images, mode, desiredQuestionCount);
+        GeneratedMcqBatch batch = extractQuestions(images, mode, desiredQuestionCount);
 
         if (mode == GenerationMode.AUTO && (batch.sourceType() == null
                 || (!batch.sourceType().equalsIgnoreCase("MCQS") && !batch.sourceType().equalsIgnoreCase("NOTES")))) {
@@ -53,10 +53,35 @@ public class TestGenerationService {
             throw new IllegalStateException("No questions could be generated. " + hint);
         }
 
-        boolean generatedFromNotes = "NOTES".equalsIgnoreCase(batch.sourceType())
-                || (batch.sourceType() == null && mode == GenerationMode.FROM_NOTES);
+        return createTest(userId, title, timerMode, secondsPerQuestion, batch.questions(),
+                "NOTES".equalsIgnoreCase(batch.sourceType())
+                        || (batch.sourceType() == null && mode == GenerationMode.FROM_NOTES));
+    }
+
+    public GeneratedMcqBatch extractQuestions(List<MultipartFile> images, GenerationMode mode,
+                                              Integer desiredQuestionCount) throws IOException {
+        if (images == null || images.isEmpty()) throw new IllegalArgumentException("At least one image is required");
+        if (images.size() > MAX_PAGES) throw new IllegalArgumentException("Maximum " + MAX_PAGES + " pages per upload");
+        if (desiredQuestionCount == null || desiredQuestionCount < 1 || desiredQuestionCount > 30) {
+            throw new IllegalArgumentException("Question count must be between 1 and 30");
+        }
+        GeneratedMcqBatch batch = extractBatch(images, mode, desiredQuestionCount);
+        if (mode == GenerationMode.AUTO && (batch.sourceType() == null
+                || (!batch.sourceType().equalsIgnoreCase("MCQS") && !batch.sourceType().equalsIgnoreCase("NOTES")))) {
+            throw new IllegalStateException("Gemini could not determine whether the upload contains notes or existing MCQs. Please retry with a clearer image.");
+        }
+        if (batch.questions() == null || batch.questions().isEmpty()) {
+            throw new IllegalStateException("No questions could be extracted. Make sure the image contains readable questions or notes.");
+        }
+        return batch;
+    }
+
+    @Transactional
+    public McqTest createTest(Long userId, String title, TimerMode timerMode, int secondsPerQuestion,
+                              List<GeneratedMcq> questions, boolean generatedFromNotes) {
+        if (questions == null || questions.isEmpty()) throw new IllegalArgumentException("At least one question is required");
         int coinPerQuestion = generatedFromNotes ? notesGenCoinCostPerQuestion : 1;
-        int coinCost = batch.questions().size() * coinPerQuestion;
+        int coinCost = questions.size() * coinPerQuestion;
         McqTest test = testRepository.save(McqTest.builder()
                 .ownerUserId(userId)
                 .title(title)
@@ -65,7 +90,7 @@ public class TestGenerationService {
                 .build());
 
         walletService.debit(userId, coinCost, TransactionType.MCQ_GENERATION, test.getId());
-        batch.questions().forEach(q -> questionRepository.save(McqQuestion.builder()
+        questions.forEach(q -> questionRepository.save(McqQuestion.builder()
                 .testId(test.getId())
                 .questionText(q.questionText())
                 .optionA(q.optionA())
@@ -108,5 +133,9 @@ public class TestGenerationService {
                                         GenerationMode mode, Integer desiredQuestionCount) throws IOException {
         Long userId = userService.findByEmail(email).getId();
         return generateTest(userId, images, title, timerMode, secondsPerQuestion, mode, desiredQuestionCount);
+    }
+
+    public Long findUserId(String email) {
+        return userService.findByEmail(email).getId();
     }
 }
