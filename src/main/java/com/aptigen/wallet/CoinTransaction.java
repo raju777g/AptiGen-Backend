@@ -31,6 +31,15 @@ public class CoinTransaction {
     @Column(name = "reference_id")
     private Long referenceId;
 
+    @Column(length = 500)
+    private String reason;
+
+    @Column(name = "balance_after")
+    private Integer balanceAfter;
+
+    @Column(name = "actor_user_id")
+    private Long actorUserId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

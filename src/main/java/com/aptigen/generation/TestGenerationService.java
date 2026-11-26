@@ -55,7 +55,7 @@ public class TestGenerationService {
 
         return createTest(userId, title, timerMode, secondsPerQuestion, batch.questions(),
                 "NOTES".equalsIgnoreCase(batch.sourceType())
-                        || (batch.sourceType() == null && mode == GenerationMode.FROM_NOTES));
+                        || (batch.sourceType() == null && mode == GenerationMode.FROM_NOTES), null);
     }
 
     public GeneratedMcqBatch extractQuestions(List<MultipartFile> images, GenerationMode mode,
@@ -78,7 +78,7 @@ public class TestGenerationService {
 
     @Transactional
     public McqTest createTest(Long userId, String title, TimerMode timerMode, int secondsPerQuestion,
-                              List<GeneratedMcq> questions, boolean generatedFromNotes) {
+                              List<GeneratedMcq> questions, boolean generatedFromNotes, Integer mockCostCoins) {
         if (questions == null || questions.isEmpty()) throw new IllegalArgumentException("At least one question is required");
         int coinPerQuestion = generatedFromNotes ? notesGenCoinCostPerQuestion : 1;
         int coinCost = questions.size() * coinPerQuestion;
@@ -87,6 +87,7 @@ public class TestGenerationService {
                 .title(title)
                 .timerMode(timerMode)
                 .secondsPerQuestion(secondsPerQuestion)
+                .mockCostCoins(mockCostCoins == null || mockCostCoins < 0 ? null : mockCostCoins)
                 .build());
 
         walletService.debit(userId, coinCost, TransactionType.MCQ_GENERATION, test.getId());

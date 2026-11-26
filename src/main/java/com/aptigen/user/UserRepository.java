@@ -9,6 +9,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByVerificationToken(String token);
     java.util.Optional<User> findByReferralCode(String referralCode);
     java.util.List<User> findTop30ByNameContainingIgnoreCaseOrEmailContainingIgnoreCaseOrderByNameAsc(String name, String email);
+    java.util.List<User> findTop30ByOrderByNameAsc();
     long countByCreatedAtBetween(java.time.LocalDateTime from, java.time.LocalDateTime to);
 
 }

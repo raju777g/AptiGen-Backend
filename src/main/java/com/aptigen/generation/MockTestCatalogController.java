@@ -20,10 +20,11 @@ public class MockTestCatalogController {
 
     record FolderSummary(Long id, String name, Long parentId) {}
     record TestSummary(Long id, String title, long questionCount, int secondsPerQuestion,
-                       java.time.LocalDateTime createdAt, Long folderId) {}
+                       int costCoins, java.time.LocalDateTime createdAt, Long folderId) {}
     record CatalogResponse(List<FolderSummary> folders, List<TestSummary> tests) {}
     record FolderRequest(String name, Long parentId) {}
     record PublishRequest(Long folderId) {}
+    record CostRequest(Integer costCoins) {}
 
     @GetMapping("/api/mock-tests")
     public ResponseEntity<?> catalog() {
@@ -89,9 +90,21 @@ public class MockTestCatalogController {
         return ResponseEntity.ok(toSummary(testRepository.save(test)));
     }
 
+    @PatchMapping("/api/admin/mock-tests/{id}/cost")
+    public ResponseEntity<?> updateCost(Authentication auth, @PathVariable Long id, @RequestBody CostRequest request) {
+        Long adminId = requireAdmin(auth);
+        McqTest test = testRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Test not found"));
+        if (!test.getOwnerUserId().equals(adminId)) return ResponseEntity.status(403).body("Only the test owner can update its cost");
+        if (request.costCoins() == null || request.costCoins() < 0) return ResponseEntity.badRequest().body("Cost must be zero or more coins");
+        test.setMockCostCoins(request.costCoins());
+        return ResponseEntity.ok(toSummary(testRepository.save(test)));
+    }
+
     private TestSummary toSummary(McqTest test) {
-        return new TestSummary(test.getId(), test.getTitle(), questionRepository.countByTestId(test.getId()),
-                test.getSecondsPerQuestion(), test.getCreatedAt(), test.getMockFolderId());
+        long count = questionRepository.countByTestId(test.getId());
+        int cost = test.getMockCostCoins() == null ? (int) count : test.getMockCostCoins();
+        return new TestSummary(test.getId(), test.getTitle(), count, test.getSecondsPerQuestion(),
+                cost, test.getCreatedAt(), test.getMockFolderId());
     }
 
     private Long requireAdmin(Authentication auth) {

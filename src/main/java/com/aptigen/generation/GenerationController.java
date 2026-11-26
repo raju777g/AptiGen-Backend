@@ -16,7 +16,7 @@ import java.util.List;
 public class GenerationController {
 
     public record FinalizeRequest(String title, TimerMode timerMode, int secondsPerQuestion,
-                                  List<GeneratedMcq> questions, boolean generatedFromNotes) {}
+                                  Integer mockCostCoins, List<GeneratedMcq> questions, boolean generatedFromNotes) {}
 
     private final TestGenerationService testGenerationService;
     private final AuthUtil authUtil;
@@ -56,7 +56,7 @@ public class GenerationController {
         McqTest test = testGenerationService.createTest(userId, request.title(),
                 request.timerMode() == null ? TimerMode.STANDARD : request.timerMode(),
                 request.secondsPerQuestion() < 1 ? 120 : request.secondsPerQuestion(),
-                request.questions(), request.generatedFromNotes());
+                request.questions(), request.generatedFromNotes(), request.mockCostCoins());
         return ResponseEntity.ok(test);
     }
 

@@ -60,4 +60,29 @@ public class WalletService {
                 .referenceId(referenceId)
                 .build());
     }
+
+    @Transactional
+    public CoinWallet adjustByAdmin(Long userId, int delta, String reason, Long adminId) {
+        if (delta == 0) throw new IllegalArgumentException("Coin adjustment cannot be zero");
+        CoinWallet wallet = getWallet(userId);
+        int updatedBalance = wallet.getBalance() + delta;
+        if (updatedBalance < 0) throw new IllegalArgumentException("Coin balance cannot be negative");
+        wallet.setBalance(updatedBalance);
+        walletRepository.save(wallet);
+        transactionRepository.save(CoinTransaction.builder().userId(userId).amount(delta)
+                .type(TransactionType.ADMIN_ADJUSTMENT).reason(reason).actorUserId(adminId)
+                .balanceAfter(updatedBalance).build());
+        return wallet;
+    }
+
+    @Transactional
+    public CoinWallet creditGift(Long userId, int amount, Long giftCodeId) {
+        CoinWallet wallet = getWallet(userId);
+        wallet.setBalance(wallet.getBalance() + amount);
+        walletRepository.save(wallet);
+        transactionRepository.save(CoinTransaction.builder().userId(userId).amount(amount)
+                .type(TransactionType.GIFT_REDEMPTION).referenceId(giftCodeId)
+                .reason("Gift code redemption").balanceAfter(wallet.getBalance()).build());
+        return wallet;
+    }
 }

@@ -47,6 +47,9 @@ public class McqTest {
     @Column(name = "mock_folder_id")
     private Long mockFolderId;
 
+    @Column(name = "mock_cost_coins")
+    private Integer mockCostCoins;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();

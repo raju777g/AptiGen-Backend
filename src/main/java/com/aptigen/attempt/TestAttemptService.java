@@ -52,7 +52,7 @@ public class TestAttemptService {
             if (!test.isPublic()) {
                 throw new IllegalStateException("This test is private");
             }
-            coinsToCharge = questions.size(); // 1 coin per question, per your spec
+            coinsToCharge = test.getMockCostCoins() == null ? questions.size() : test.getMockCostCoins();
             walletService.debit(userId, coinsToCharge, TransactionType.TEST_ATTEMPT_PAID, testId);
         }
 
