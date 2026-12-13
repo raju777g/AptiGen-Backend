@@ -25,13 +25,13 @@ This is the **Spring Boot backend** for AptiGen, an AI-powered aptitude mock tes
 | Area | Tools |
 | --- | --- |
 | Framework | Spring Boot |
-| AI integration | Spring AI, Groq API |
+| AI integration | Spring AI, Gemini API, Groq API |
 | OCR | OCR.space |
 | Database | MySQL |
 | Authentication | Spring Security, session cookies, OAuth2 (Google, GitHub) |
 | Payments | Razorpay |
-| Email | Mailtrap (development) |
-| Hosting | _add host here_ |
+| Email | SMTP |
+| Hosting | _ORACLE CLOUD VM_ |
 
 ## Project Structure
 
@@ -53,7 +53,7 @@ src/main/resources/
 
 - Java 17 or later
 - MySQL 8
-- API keys for Groq and OCR.space
+- API keys for Gemini, Groq and OCR.space
 - Razorpay test keys
 - Google and GitHub OAuth app credentials
 - A Mailtrap account (or any SMTP provider)
@@ -81,7 +81,7 @@ Razorpay webhooks need a public URL. For local testing, expose the backend with 
 
 ## Deployment
 
-The backend is deployed on **Aiven**, with the MySQL database also hosted there. Environment variables are configured in the hosting dashboard, not committed to the repository.
+The backend is deployed on **Oracle cloud VM**, with the MySQL database also hosted there. Environment variables are configured in the config file, not committed to the repository.
 The frontend proxies `/api`, `/oauth2` and `/login/oauth2` to this backend through Netlify, so the browser treats the session cookie as first-party. The backend's CORS and OAuth redirect settings must allow the deployed frontend URL.
 
 ## Author
